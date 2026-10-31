@@ -133,7 +133,8 @@ sub tpentry_cmd {
       for ( my $i = 0 ; $i < $count ; $i++ ) {
          # eval/or do/die = try/catch/throw
          # https://perlmaven.com/fatal-errors-in-external-modules
-         eval { $cmd2[$i] = entry_substitute( $cmd2[$i], $executable, $opt ); } or do {
+         # we need 1 in case entry_substitute returns a false value, eg, 0 or '', so that eval doesn't fail unexpectedly
+         eval { $cmd2[$i] = entry_substitute( $cmd2[$i], $executable, $opt ); 1; } or do {
             print STDERR "$@\n";
             return 1;
          };
@@ -147,7 +148,8 @@ sub tpentry_cmd {
 
       # eval/or do/die = try/catch/throw
       # https://perlmaven.com/fatal-errors-in-external-modules
-      eval { $cmd = entry_substitute( $cmd, $executable, $opt ); } or do {
+      # we need 1 in case entry_substitute returns a false value, eg, 0 or '', so that eval doesn't fail unexpectedly
+      eval { $cmd = entry_substitute( $cmd, $executable, $opt ); 1; } or do {
          print STDERR "$@\n";
          return 1;
       };
