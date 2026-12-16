@@ -118,6 +118,7 @@ for my $line (@lines) {
    if ( !$a[5] ) {
       # this happened once. trying to figure out why.
       print STDERR "missing 5th (starting 0th) field at line: $line\n";
+      print STDERR "ps_output:\n$ps_output\n";
       next;
    }
 
@@ -126,8 +127,7 @@ for my $line (@lines) {
       $a[5] !~ m:^(-bash|/usr/bin/bash):
       && (
            !$a[6]
-         || $a[6] !~ m:^(-bash|/usr
-      /bin/bash):
+         || $a[6] !~ m:^(-bash|/usr/bin/bash):
       )
      )
    {
