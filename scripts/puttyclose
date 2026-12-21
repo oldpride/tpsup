@@ -1,0 +1,140 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+use Getopt::Long qw(GetOptions);
+use Time::Local qw(timelocal);
+
+my $prog = $0;
+$prog =~ s{.*/}{};
+
+my $login_seconds = 10 * 60;
+my $idle_seconds  = 5 * 60;
+my ($verbose, $dry_run, $help);
+
+sub usage {
+	my ($message) = @_;
+	print STDERR "$message\n" if $message;
+	print STDERR <<"EOF";
+usage: $prog [options]
+
+Check logged-in TTYs and terminate the shell on any TTY whose login age and
+idle time both exceed their configured limits.
+
+	-l, --login-seconds N   minimum login age in seconds (default: $login_seconds)
+	-i, --idle-seconds N    minimum idle time in seconds (default: $idle_seconds)
+  -n, --dry-run           report matching shells without terminating them
+  -v, --verbose           show TTY age and idle checks
+  -h, --help              show this help
+
+EOF
+	exit(defined($message) ? 2 : 0);
+}
+
+GetOptions(
+	'l|login-seconds=i' => \$login_seconds,
+	'i|idle-seconds=i'  => \$idle_seconds,
+	'n|dry-run'          => \$dry_run,
+	'v|verbose'          => \$verbose,
+	'h|help'             => \$help,
+) or usage('invalid command-line options');
+
+usage() if $help;
+usage('this script does not accept positional arguments') if @ARGV;
+usage('login and idle limits must be positive whole minutes')
+	if $login_seconds < 1 || $idle_seconds < 1;
+
+my $os = `uname -s 2>/dev/null`;
+chomp $os;
+die "$prog: supported on Linux only\n" unless $os eq 'Linux';
+
+my $now = time;
+my @sessions = `who -u`;
+die "$prog: failed to read logged-in sessions with 'who -u'\n" if $? != 0;
+
+my %shell_names = map { $_ => 1 } qw(bash sh zsh ksh dash fish tcsh csh);
+my $login_limit = $login_seconds;
+my $idle_limit  = $idle_seconds;
+
+for my $line (@sessions) {
+	# Linux who -u: USER TTY YYYY-MM-DD HH:MM IDLE PID (REMOTE_HOST)
+	my ($user, $tty, $date, $clock, $idle) = split /\s+/, $line;
+	next unless defined $idle && $tty =~ m{\A[\w./-]+\z};
+
+	my $login_time = parse_login_time($date, $clock);
+	unless (defined $login_time) {
+		warn "$prog: cannot parse login time for $user on $tty: $line";
+		next;
+	}
+
+	my $idle_time = parse_idle_time($idle);
+	unless (defined $idle_time) {
+		warn "$prog: cannot parse idle time for $user on $tty ('$idle'); skipping\n";
+		next;
+	}
+
+	my $login_age = $now - $login_time;
+	$verbose && printf STDERR "%s: %s login=%.0fs idle=%.0fs\n",
+		$prog, $tty, $login_age, $idle_time;
+
+	next unless $login_age > $login_limit && $idle_time > $idle_limit;
+
+	my $shell_pid = find_tty_shell($tty, \%shell_names);
+	unless ($shell_pid) {
+		warn "$prog: $tty exceeded limits, but no shell process was found; leaving it alone\n";
+		next;
+	}
+
+	printf "%s: %s user=%s login=%.0fs idle=%.0fs shell_pid=%d%s\n",
+		$prog, $tty, $user, $login_age, $idle_time, $shell_pid,
+		$dry_run ? ' (dry run)' : '';
+	next if $dry_run;
+
+	if (kill 'TERM', $shell_pid) {
+		sleep 2;
+		kill 'KILL', $shell_pid if kill 0, $shell_pid;
+	} else {
+		warn "$prog: failed to send TERM to shell pid $shell_pid: $!\n";
+	}
+}
+
+exit 0;
+
+sub parse_login_time {
+	my ($date, $clock) = @_;
+	return unless $date =~ /\A(\d{4})-(\d{2})-(\d{2})\z/;
+	my ($year, $month, $day) = ($1, $2, $3);
+	return unless $clock =~ /\A(\d{2}):(\d{2})\z/;
+	my ($hour, $minute) = ($1, $2);
+	return eval { timelocal(0, $minute, $hour, $day, $month - 1, $year) };
+}
+
+sub parse_idle_time {
+	my ($idle) = @_;
+	return 0 if $idle eq '.';
+	return 24 * 60 * 60 if $idle eq 'old';
+	return unless $idle =~ /\A(\d+):(\d{2})\z/;
+	return $1 * 60 * 60 + $2 * 60;
+}
+
+sub find_tty_shell {
+	my ($tty, $shell_names) = @_;
+	my @rows = `ps -t '$tty' -o pid=,ppid=,comm= 2>/dev/null`;
+	my %processes;
+	for my $row (@rows) {
+		my ($pid, $ppid, $comm) = split /\s+/, $row, 3;
+		next unless defined $comm && $pid =~ /\A\d+\z/ && $ppid =~ /\A\d+\z/;
+		$comm =~ s{.*/}{};
+		$comm =~ s{\A-}{};
+		$processes{$pid} = { ppid => $ppid, comm => $comm };
+	}
+
+	# Prefer the outermost interactive shell on the TTY, rather than a nested shell.
+	my @shells = grep { $shell_names->{ $processes{$_}{comm} } } keys %processes;
+	my %is_shell = map { $_ => 1 } @shells;
+	my @outermost = grep { !$is_shell{ $processes{$_}{ppid} } } @shells;
+	@shells = @outermost if @outermost;
+	return unless @shells;
+	@shells = sort { $a <=> $b } @shells;
+	return $shells[0];
+}
