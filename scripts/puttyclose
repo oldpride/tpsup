@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Getopt::Long qw(GetOptions);
 use Time::Local qw(timelocal);
+use Socket qw(AF_INET AF_INET6 inet_pton);
 
 my $prog = $0;
 $prog =~ s{.*/}{};
@@ -41,7 +42,7 @@ GetOptions(
 
 usage() if $help;
 usage('this script does not accept positional arguments') if @ARGV;
-usage('login and idle limits must be positive whole minutes')
+usage('login and idle limits must be positive whole seconds')
 	if $login_seconds < 1 || $idle_seconds < 1;
 
 my $os = `uname -s 2>/dev/null`;
@@ -51,6 +52,8 @@ die "$prog: supported on Linux only\n" unless $os eq 'Linux';
 my $now = time;
 my @sessions = `who -u`;
 die "$prog: failed to read logged-in sessions with 'who -u'\n" if $? != 0;
+my $current_user = getpwuid($<);
+die "$prog: cannot determine the current user\n" unless defined $current_user;
 
 my %shell_names = map { $_ => 1 } qw(bash sh zsh ksh dash fish tcsh csh);
 my $login_limit = $login_seconds;
@@ -60,6 +63,7 @@ for my $line (@sessions) {
 	# Linux who -u: USER TTY YYYY-MM-DD HH:MM IDLE PID (REMOTE_HOST)
 	my ($user, $tty, $date, $clock, $idle) = split /\s+/, $line;
 	next unless defined $idle && $tty =~ m{\A[\w./-]+\z};
+	next unless $user eq $current_user;
 
 	my $login_time = parse_login_time($date, $clock);
 	unless (defined $login_time) {
@@ -78,6 +82,10 @@ for my $line (@sessions) {
 		$prog, $tty, $login_age, $idle_time;
 
 	next unless $login_age > $login_limit && $idle_time > $idle_limit;
+	unless (is_tty_in_termpos($user, $tty)) {
+		$verbose && print STDERR "$prog: $tty has no matching termpos entry for its tpwho IP; leaving it alone\n";
+		next;
+	}
 
 	my $shell_pid = find_tty_shell($tty, \%shell_names);
 	unless ($shell_pid) {
@@ -115,6 +123,46 @@ sub parse_idle_time {
 	return 24 * 60 * 60 if $idle eq 'old';
 	return unless $idle =~ /\A(\d+):(\d{2})\z/;
 	return $1 * 60 * 60 + $2 * 60;
+}
+
+sub is_tty_in_termpos {
+	my ($user, $tty) = @_;
+	open(my $tpwho, '-|', 'tpwho', $tty) or return 0;
+	my $tpwho_line = <$tpwho>;
+	close $tpwho;
+	return 0 unless defined $tpwho_line && $? == 0;
+	my ($tpwho_user, $tpwho_tty, $term_ip) = split /\s+/, $tpwho_line;
+	return 0 unless defined $tpwho_tty && defined $term_ip && $tpwho_user eq $user;
+	$tpwho_tty =~ s{\A/dev/}{};
+	return 0 unless $tpwho_tty eq $tty;
+	return 0 unless defined $term_ip
+		&& (defined inet_pton(AF_INET, $term_ip) || defined inet_pton(AF_INET6, $term_ip));
+
+	opendir(my $tmp_dir, '/tmp') or return 0;
+	my $prefix = "termpos.$user.";
+	my $found = 0;
+
+	while (my $filename = readdir($tmp_dir)) {
+		next unless index($filename, $prefix) == 0;
+		next unless $filename =~ /\A\Q$prefix\E(.+)\.\d{3}\z/;
+		next unless $1 eq $term_ip;
+
+		my $path = "/tmp/$filename";
+		open(my $posfile, '<', $path) or next;
+		my $pid_line = <$posfile>;
+		my $tty_line = <$posfile>;
+		close $posfile;
+		next unless defined $tty_line;
+		$tty_line =~ s/\s+\z//;
+		$tty_line =~ s{\A/dev/}{};
+		if ($tty_line eq $tty) {
+			$found = 1;
+			last;
+		}
+	}
+
+	closedir($tmp_dir);
+	return $found;
 }
 
 sub find_tty_shell {
