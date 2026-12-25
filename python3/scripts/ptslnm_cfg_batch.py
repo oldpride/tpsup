@@ -184,6 +184,9 @@ our_cfg = {
     - test alert popup - alert popup doesn't show up as o 2024/12/30
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert.html" "xpath=//input[@id='fname']" click string=henry tab=1 url_accept_alert=http://google.com sleep=1
     
+    - test assign variable from element's value, text, 
+    {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_input.html" "click_xpath=//input[@id='user id']" string=myid 'code=self.idvalue=self.getElementValue(self.last_element)' "code=print(f'self.idvalue={{self.idvalue}}')"
+    
     - test clear text field
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_input.html" "xpath=//textarea[id('message')]" click clear_text code=2element='f"abc{{1+1}}"' sleep=10
 
