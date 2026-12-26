@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript Alert Test</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 640px;
+            margin: 3rem auto;
+            padding: 0 1rem;
+            color: #1f2937;
+        }
+
+        button {
+            padding: 0.65rem 1rem;
+            border: 0;
+            border-radius: 0.4rem;
+            background: #2563eb;
+            color: white;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        #status {
+            min-height: 1.5em;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>JavaScript alert test</h1>
+    <p>Click the button to open a standard JavaScript alert dialog.</p>
+    <button id="show-alert" type="button">Show alert</button>
+    <p id="status" aria-live="polite"></p>
+
+    <script>
+        document.getElementById('show-alert').addEventListener('click', () => {
+            alert('This is a JavaScript alert.');
+            const dismissedAt = new Date().toLocaleString();
+            document.getElementById('status').textContent = `Alert was dismissed at ${dismissedAt}.`;
+        });
+    </script>
+</body>
+
+</html>

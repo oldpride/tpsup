@@ -4,6 +4,7 @@ import re
 import shlex
 import shutil
 import sys
+import threading
 import time
 import subprocess
 from urllib.parse import urlparse
@@ -19,6 +20,7 @@ import tpsup.utilbasic
 
 from selenium.common.exceptions import \
     NoSuchElementException, \
+    NoAlertPresentException, \
     ElementClickInterceptedException, \
     ElementNotInteractableException, \
     TimeoutException, NoSuchShadowRootException, \
@@ -49,7 +51,7 @@ import os.path
 from tpsup.interactivetools import hit_enter_to_continue
 from tpsup.exectools import exec_into_globals, multiline_eval
 
-from typing import List, Union
+from typing import Any, List, Union
 from pprint import pformat
 from tpsup.cmdtools import run_cmd_clean
 
@@ -257,6 +259,9 @@ class SeleniumEnv:
         therefore, we cast only driver, not locator_driver.
         '''
         self.driver: webdriver.Chrome = None
+        self.prompt_event_handler_id = None
+        self.browser_prompt_event = threading.Event()
+        self.open_browser_prompt = None
         self.driver_url: str = None
         self.locator_driver = None
 
@@ -326,6 +331,7 @@ class SeleniumEnv:
         ).get_nowdir(suffix="selenium", mkdir_now=False)  # no need to create it now
 
         self.headless = opt.get("headless", False)
+        self.showBrowserPrompts = opt.get("showBrowserPrompts", False)
         self.driver_exe = opt.get("driver", None)
         if self.driver_exe:
             if not which(self.driver_exe):
@@ -534,6 +540,14 @@ class SeleniumEnv:
         # https://stackoverflow.com/questions/76430192
         # desired_capabilities has been replaced with set_capability
         self.browser_options.set_capability("goog:loggingPrefs", {"browser": "ALL"})
+        if self.showBrowserPrompts:
+            # ChromeDriver requires both ignore and WebDriver BiDi to leave
+            # beforeunload prompts open instead of auto-dismissing them.
+            self.browser_options.set_capability("unhandledPromptBehavior", {
+                "beforeUnload": "ignore",
+            })
+            self.browser_options.enable_bidi = True
+            print("showBrowserPrompts is set. ChromeDriver will not auto-dismiss beforeunload prompts.")
 
         for arg in opt.get("browserArgs", []):
             self.browser_options.add_argument(f"--{arg}")
@@ -706,10 +720,20 @@ class SeleniumEnv:
                 service=self.driver_service,
                 options=self.browser_options,
             )
+            if self.showBrowserPrompts:
+                # ChromeDriver's BiDi prompt handler defaults to accepting
+                # beforeunload prompts. Explicitly ignore them so the browser
+                # keeps the native dialog open for the user.
+                self.driver.browsing_context
+                # Subscribe before the test navigates away, so the prompt
+                # message is reported while navigation is waiting.
+                self.prompt_event_handler_id = self.driver.browsing_context.add_event_handler(
+                    "user_prompt_opened", self.on_browser_prompt_opened
+                )
             log_FileFuncLine("started driver")
             self.driver.driverEnv = self  # monkey patching for convenience            
         return self.driver
-    
+
     def get_home_dir(self) -> str:
         return self.env.home_dir
 
@@ -719,6 +743,11 @@ class SeleniumEnv:
 
     def quit(self):
         if self.driver is not None:
+            if self.prompt_event_handler_id is not None:
+                self.driver.browsing_context.remove_event_handler(
+                    "user_prompt_opened", self.prompt_event_handler_id
+                )
+                self.prompt_event_handler_id = None
             self.driver.close()
             self.driver.quit()
             self.driver = None
@@ -799,8 +828,17 @@ class SeleniumEnv:
         #   Message: timeout: Timed out receiving message from renderer: 10.243
         #
         # https://stackoverflow.com/questions/40514022/chrome-webdriver-produces-timeout-in-selenium
+        old_url = self.driver_url
+        self.browser_prompt_event.clear()
+        self.open_browser_prompt = None
         try:
             self.driver.get(url)
+        except UnexpectedAlertPresentException:
+            if not self.showBrowserPrompts:
+                print("UnexpectedAlertPresentException: an alert is present. we will accept it")
+                raise
+            # A beforeunload prompt can interrupt navigation while remaining
+            # visible. Its BiDi event handler records the prompt details.
         except TimeoutException as ex:
             # driver.get(url) often got the following error:
             #   selenium.common.exceptions.TimeoutException:
@@ -817,7 +855,14 @@ class SeleniumEnv:
             print(ex.msg)
             print(f"\nseen 'WebDriverException Message: target frame detached' again? try the url again.\n")
             self.driver.get(url)
+
+        # ChromeDriver may return from get() while the BiDi beforeunload prompt
+        # is still open. Wait for its event, then let the user resolve it.
+        if self.showBrowserPrompts and old_url:
+            self.wait_for_browser_prompt()
+
         if opt.get('accept_alert', 0):
+            print("accept_alert is set. expect an alert to show up, and we will accept it")
             time.sleep(1)  # sleep 1 second to let alert to show up
             if opt.get('interactive'):
                 print("expect alert to show up")
@@ -837,6 +882,33 @@ class SeleniumEnv:
         
         # clear global domstack
         self.domstack.clear()
+
+    def wait_for_browser_prompt(self, **opt) -> bool:
+        if not self.browser_prompt_event.wait(timeout=2):
+            return False
+
+        prompt = self.open_browser_prompt
+        if prompt:
+            print(
+                f"browser prompt is open: type={prompt.type}, "
+                f"message={prompt.message!r}"
+            )
+        interactive = opt.get('interactive', 1)
+        if not interactive:
+            print("interactive is not set. we will accept the prompt automatically")
+            prompt.handler.accept()
+        self.open_browser_prompt = None
+        self.browser_prompt_event.clear()
+        return True
+ 
+
+    def on_browser_prompt_opened(self, prompt: Any) -> None:
+        self.open_browser_prompt = prompt
+        self.browser_prompt_event.set()
+        print(
+            f"browser prompt opened: type={prompt.type}, "
+            f"message={prompt.message!r}, handler={prompt.handler}"
+        )
 
     def dump(self, output_dir: str, scope: str = 'element',  **opt):
         # global driver
@@ -885,10 +957,6 @@ class SeleniumEnv:
         if scope == 'element' or scope == 'all':
             subdir = f"{output_dir}/element"
             os.makedirs(subdir, exist_ok=True)  # this is mkdir -p
-            print()
-            print(f"locate: dump element to {subdir}")
-
-            # element = driver.switch_to.active_element
             # if element is None:
             if self.last_element:
                 source_file = f"{subdir}/source_element.html"
@@ -1959,6 +2027,11 @@ class SeleniumEnv:
             'usage': '''
                 click the current element.
                 tp_click() is a wrapper of click() to handle the case when the element is not clickable.
+                overlay and alert are the two different types of popup windows.
+                alert is normally from browser, and overlay is normally from the web page.
+                tp_click() handles overlay.
+                url_accept_alert() handles alert.
+                
                 example:
                     tp_click=overlayButtonXpath=.//button[@id='close-btn'] 
                 default 
@@ -3938,14 +4011,27 @@ def dismissOverlay(driver, overlayXpath, overlayButtonXpath, **opt):
 def tp_click(driver, element: WebElement, 
              overlayXpath='//*[(@role="dialog" or @role="modal") and not(@aria-hidden="true")]',
              overlayButtonXpath=".//button", # relative to the overlay (modal)
+             alertResponse=None,
              **opt):
+    if alertResponse not in (None, "accept", "dismiss"):
+        raise ValueError(f"unsupported alertResponse={alertResponse}; use 'accept' or 'dismiss'")
+
+    unexpected_alert = None
     try:
         # this didn't improve
         #   print("first scrowIntoView")
         #   driver.execute_script("arguments[0].scrollIntoView();", element)
         #   print("then click")
         element.click()
+        print(f"tp_click: clicked element={element}")
+    except UnexpectedAlertPresentException as ex:
+        # selenium.common.exceptions.UnexpectedAlertPresentException: Alert Text: {Alert text :
+        # Message: unexpected alert open: {Alert text : }
+        print(f"\nseen UnexpectedAlertPresentException. alertResponse={alertResponse}\n")
+        tpsup.tplog.print_exception(ex)
+        unexpected_alert = ex
     except ElementClickInterceptedException:
+        print(f"\nseen ElementClickInterceptedException. dismissing overlay ...\n")
         dismissOverlay(driver, overlayXpath=overlayXpath, overlayButtonXpath=overlayButtonXpath, **opt)
         element.click()
     except ElementNotInteractableException:
@@ -3972,6 +4058,30 @@ def tp_click(driver, element: WebElement,
         print(ex.msg)
         print(f"\nseen 'WebDriverException: Message: target frame detached' again? click() again\n")
         element.click()
+
+    # Some drivers return successfully from click() even though the action has
+    # opened an alert. If a response was requested, wait for and handle it in
+    # either case. Preserve the original unexpected-alert error when no action
+    # was requested, rather than silently leaving automation blocked.
+    if alertResponse:
+        try:
+            alert = WebDriverWait(driver, 5).until(EC.alert_is_present())
+        except TimeoutException as ex:
+            if unexpected_alert:
+                raise unexpected_alert
+            raise TimeoutException(
+                f"click completed but no alert appeared for alertResponse={alertResponse}"
+            ) from ex
+
+        print(f"alert text={alert.text}")
+        if alertResponse == "accept":
+            print("accepting alert ...")
+            alert.accept()
+        else:
+            print("dismissing alert ...")
+            alert.dismiss()
+    elif unexpected_alert:
+        raise unexpected_alert
 
 
 js_by_key = {
@@ -4557,6 +4667,12 @@ tpbatch = {
             'default': False,
             'action': 'store_true',
             'help': "allow file:// url; otherwise, we get 'origin' error in console log when switch iframe. but this is security risk. use for testing only",
+        },
+        'showBrowserPrompts': {
+            'switches': ['-sbp', '--show-browser-prompts'],
+            'default': False,
+            'action': 'store_true',
+            'help': 'leave browser prompts open for manual inspection and resolution',
         },
 
         'explore': {
