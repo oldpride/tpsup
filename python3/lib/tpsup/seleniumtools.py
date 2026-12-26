@@ -4024,12 +4024,12 @@ def tp_click(driver, element: WebElement,
         #   print("then click")
         element.click()
         print(f"tp_click: clicked element={element}")
-    except UnexpectedAlertPresentException as ex:
-        # selenium.common.exceptions.UnexpectedAlertPresentException: Alert Text: {Alert text :
-        # Message: unexpected alert open: {Alert text : }
-        print(f"\nseen UnexpectedAlertPresentException. alertResponse={alertResponse}\n")
-        tpsup.tplog.print_exception(ex)
-        unexpected_alert = ex
+    # except UnexpectedAlertPresentException as ex:
+    #     # selenium.common.exceptions.UnexpectedAlertPresentException: Alert Text: {Alert text :
+    #     # Message: unexpected alert open: {Alert text : }
+    #     print(f"\nseen UnexpectedAlertPresentException. alertResponse={alertResponse}\n")
+    #     tpsup.tplog.print_exception(ex)
+    #     unexpected_alert = ex
     except ElementClickInterceptedException:
         print(f"\nseen ElementClickInterceptedException. dismissing overlay ...\n")
         dismissOverlay(driver, overlayXpath=overlayXpath, overlayButtonXpath=overlayButtonXpath, **opt)
@@ -4067,11 +4067,8 @@ def tp_click(driver, element: WebElement,
         try:
             alert = WebDriverWait(driver, 5).until(EC.alert_is_present())
         except TimeoutException as ex:
-            if unexpected_alert:
-                raise unexpected_alert
-            raise TimeoutException(
-                f"click completed but no alert appeared for alertResponse={alertResponse}"
-            ) from ex
+            print(f"\nclicked and no alert appeared. ex={ex}\n")
+            return
 
         print(f"alert text={alert.text}")
         if alertResponse == "accept":
@@ -4080,8 +4077,8 @@ def tp_click(driver, element: WebElement,
         else:
             print("dismissing alert ...")
             alert.dismiss()
-    elif unexpected_alert:
-        raise unexpected_alert
+    # elif unexpected_alert:
+    #     raise unexpected_alert
 
 
 js_by_key = {
