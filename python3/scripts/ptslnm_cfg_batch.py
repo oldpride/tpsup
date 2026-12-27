@@ -186,7 +186,7 @@ our_cfg = {
     {{{{prog}}}} -sbp url="{HTTP_BASE}/ptslnm_test_alert_browser.html" "xpath=//input[@id='fname']" click string=henry tab=1 url=http://google.com sleep=1 print=consolelog
     - test js alert popup, we can accept the alert popup and continue to next step.
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert_js.html" "xpath=//button[@id='show-alert']" sleep=2 tp_click=alertResponse=accept sleep=2 print=consolelog
-    {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert_js.html" "xpath=//button[@id='show-alert']" sleep=2 click sleep=1 alert=check alert=accept sleep=2 print=consolelog
+    {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert_js.html" "xpath=//button[@id='show-alert']" sleep=2 tp_click=alertResponse=leaveOpen sleep=1 alert=check alert=accept sleep=2 print=consolelog
     
     - test overlay popup
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_overlay.html" steps=file_py="{TPP3}/ptslnm_test_overlay.py"
