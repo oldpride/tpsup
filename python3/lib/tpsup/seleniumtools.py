@@ -859,7 +859,7 @@ class SeleniumEnv:
         # ChromeDriver may return from get() while the BiDi beforeunload prompt
         # is still open. Wait for its event, then let the user resolve it.
         if self.showBrowserPrompts and old_url:
-            self.wait_for_browser_prompt()
+            self.wait_for_browser_prompt(**opt)
 
         if opt.get('accept_alert', 0):
             print("accept_alert is set. expect an alert to show up, and we will accept it")
@@ -893,12 +893,21 @@ class SeleniumEnv:
                 f"browser prompt is open: type={prompt.type}, "
                 f"message={prompt.message!r}"
             )
-        interactive = opt.get('interactive', 1)
+        interactive = opt.get('interactive', 0)
         if not interactive:
-            print("interactive is not set. we will accept the prompt automatically")
-            prompt.handler.accept()
+            print("interactive is not set. we will sleep 1 second to let you see the alert, and then accept the prompt automatically")
+            time.sleep(1)
+            self.driver.browsing_context.handle_user_prompt(
+                context=prompt.context,
+                accept=True,
+            )
+        else:
+            print("Resolve the browser prompt, then return here and press Enter to continue.")
+            hit_enter_to_continue()
+        print("900")
         self.open_browser_prompt = None
         self.browser_prompt_event.clear()
+        print("901")
         return True
  
 
@@ -1806,6 +1815,7 @@ class SeleniumEnv:
 
         message = None
 
+        print(f"handle_page_change: driver.current_url={self.driver.current_url}, driver_url={self.driver_url}")
         if not self.driver_url:
             message = "driver_url was None"
         elif self.driver_url != self.driver.current_url:
@@ -1826,7 +1836,16 @@ class SeleniumEnv:
         #     cmd that are supported by locate_cmd_arg().
         #     we listed them here so that they can be programmatically accessed
         #     by locatetools.py
-
+        "alert": {
+            'need_arg': True,
+            'usage': '''
+                check or respond to alert.
+                example:
+                    alert=check,
+                    alert=accept,
+                    alert=dismiss,
+                ''',
+        },
         "check_procs": {
             'need_arg': True,
             'usage': '''
@@ -2031,6 +2050,9 @@ class SeleniumEnv:
                 alert is normally from browser, and overlay is normally from the web page.
                 tp_click() handles overlay.
                 url_accept_alert() handles alert.
+
+                To inspect and then accept a JavaScript alert:
+                    tp_click=alertResponse=leaveOpen alert=check alert=accept
                 
                 example:
                     tp_click=overlayButtonXpath=.//button[@id='close-btn'] 
@@ -2168,7 +2190,27 @@ class SeleniumEnv:
         examples can be found in github test folder
         https://github.com/SeleniumHQ/selenium/tree/trunk/py/test
         '''
-        if cmd == "check_procs":
+        if cmd == "alert":
+            action = arg
+            alert = None
+            try:
+                alert = WebDriverWait(self.driver, 5).until(EC.alert_is_present())
+            except TimeoutException as ex:
+                print(f"\nclicked and no alert appeared. TimeoutException\n")
+
+            if alert != None:
+                print(f"alert text={alert.text}")
+                if action == "accept":
+                    print("accepting alert ...")
+                    alert.accept()
+                elif action == "dismiss":
+                    print("dismissing alert ...")
+                    alert.dismiss() 
+                elif action == "check":
+                    pass
+                else:
+                    raise RuntimeError(f"unsupported alert action={action}")
+        elif cmd == "check_procs":
             tpsup.pstools.check_procs(arg)
         elif cmd == "clear_attr":
             # even if only capture group, still add *_; other attr would become list, not scalar
@@ -2925,8 +2967,10 @@ class SeleniumEnv:
             # tp_click() is a wrapper of click() to handle the case when the element is not clickable.
             tp_click(self.driver, self.last_element, **kv_dict)
 
-            # a click may change the page
-            self.handle_page_change(**opt)
+            # Do not issue WebDriver commands while tp_click intentionally leaves
+            # an alert open. The next alert=check/accept locator can handle it.
+            if kv_dict.get('alertResponse') != 'leaveOpen':
+                self.handle_page_change(**opt)
         elif cmd in ["url", "url_accept_alert"]:
             url = arg
             accept_alert = 0
@@ -4013,7 +4057,7 @@ def tp_click(driver, element: WebElement,
              overlayButtonXpath=".//button", # relative to the overlay (modal)
              alertResponse=None,
              **opt):
-    if alertResponse not in (None, "accept", "dismiss"):
+    if alertResponse not in (None, "accept", "dismiss", "leaveOpen"):
         raise ValueError(f"unsupported alertResponse={alertResponse}; use 'accept' or 'dismiss'")
 
     unexpected_alert = None
@@ -4053,7 +4097,8 @@ def tp_click(driver, element: WebElement,
         # 2. if the above doesn't help, we can increase the page_load_timeout.
         #    I defaulted it to 15 seconds, but for slow app like ServiceNow. we should set 30.
         #    I added an extra_args key for it.
-    except WebDriverException as ex:
+    # except WebDriverException as ex:
+    except Exception as ex:
         # selenium.common.exceptions.WebDriverException: Message: target frame detached
         print(ex.msg)
         print(f"\nseen 'WebDriverException: Message: target frame detached' again? click() again\n")
@@ -4067,13 +4112,16 @@ def tp_click(driver, element: WebElement,
         try:
             alert = WebDriverWait(driver, 5).until(EC.alert_is_present())
         except TimeoutException as ex:
-            print(f"\nclicked and no alert appeared. ex={ex}\n")
+            print(f"\nclicked and no alert appeared. TimeoutException\n")
             return
 
         print(f"alert text={alert.text}")
         if alertResponse == "accept":
             print("accepting alert ...")
             alert.accept()
+        elif alertResponse == "leaveOpen":
+            print("leaving alert open ...")
+            # driver.switch_to.alert
         else:
             print("dismissing alert ...")
             alert.dismiss()

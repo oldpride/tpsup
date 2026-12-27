@@ -179,16 +179,15 @@ our_cfg = {
     {{{{prog}}}} url="{HTTP_BASE}/iframe_over_shadow_test_main.html" sleep=1 "dictfile={TPP3}/ptslnm_test_dict_chains.py" debug=domstack,iframestack print=tag
     
     - alert and overlay are two different types of popup windows.
-    nomally browser alert will be accepted automatically by selenium.
+    nomally browser alert will be accepted automatically by selenium, so you won't see alert from below command.
+    {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert_browser.html" "xpath=//input[@id='fname']" click string=henry tab=1 url=http://google.com sleep=1 print=consolelog
+    - to test a browser alert popup, we need to use -sbp to leave the alert popup open and then wait_for_browser_alert() to handle it.
+    alet=check will report nothing because the alert is already accepted.
     {{{{prog}}}} -sbp url="{HTTP_BASE}/ptslnm_test_alert_browser.html" "xpath=//input[@id='fname']" click string=henry tab=1 url=http://google.com sleep=1 print=consolelog
-    - to test a browser alert popup, we need to use -sbp to leave the alert popup open for manual inspection and resolution.
-    - "url=.." cannot accept alert popup automatically.
-    {{{{prog}}}} -sbp url="{HTTP_BASE}/ptslnm_test_alert_browser.html" "xpath=//input[@id='fname']" click string=henry tab=1 url=http://google.com sleep=1 print=consolelog
-    - "url_accept_alert=..." we can accept the alert popup and continue to next step.
-    {{{{prog}}}} -sbp url="{HTTP_BASE}/ptslnm_test_alert_browser.html" "xpath=//input[@id='fname']" click string=henry tab=1 url_accept_alert=http://google.com sleep=1 print=consolelog
     - test js alert popup, we can accept the alert popup and continue to next step.
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert_js.html" "xpath=//button[@id='show-alert']" sleep=2 tp_click=alertResponse=accept sleep=2 print=consolelog
-
+    {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert_js.html" "xpath=//button[@id='show-alert']" sleep=2 click sleep=1 alert=check alert=accept sleep=2 print=consolelog
+    
     - test overlay popup
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_overlay.html" steps=file_py="{TPP3}/ptslnm_test_overlay.py"
 
