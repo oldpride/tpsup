@@ -16,9 +16,14 @@ our_cfg = {
 
     'extra_args': {
         'skip_pageant_check': {'switches': ['-spc', '--skip_pageant_check'], 'action': 'store_true', 'default': False, 'help': "skip pageant.exe check"},
+        'change_number': {'switches': ['-cn', '--change_number'], 'type': str, 'default': None, 'help': "Service Now CHGnumber to use for this session"},
+        'change_file': {'switches': ['-cf', '--change_file'], 'type': str, 'default': None, 'help': "path to file that contains Service Now CHG number"}
     },
 
     'test_example': f'''
+    {{{{prog}}}} wsl 3 -cn CHG123456
+    {{{{prog}}}} wsl 3 -cf /path/to/change_file
+    {{{{prog}}}} wsl 3 \\mynas.abc.com\myshare\change_file.txt
     ''',
 
     'usage_example': f'''
@@ -48,6 +53,22 @@ def code(all_cfg, known, **opt):
     trap = opt.get('trap', 0)
     debug = opt.get('debug', 0)
     explore = opt.get('explore', 0)
+    change_number = opt.get('change_number', None)
+    change_file = opt.get('change_file', None)
+
+    if change_file:
+        with open(change_file, 'r') as f:
+            change_number = f.read().strip()    
+            print(f'change_number read from file: {change_number}')
+            if not change_number:
+                print(f'change_file is empty or invalid: {change_file}')
+                exit(1)
+
+    elif change_number:
+        print(f'change_number from command line: {change_number}')
+    else:
+        print(f'change_number is not provided.')
+        exit(1)
 
     session_name = opt['session_name']
     instance_count = opt['instance_count']
@@ -84,6 +105,13 @@ def code(all_cfg, known, **opt):
 
         # get the text from the putty window title
         'texts=titlevar',
+
+        if change_number:
+            # if change_number is given, this will be a jumpbox session.
+            f'type=prod support' + '{ENTER}',
+            sleep=2,
+            f'type={change_number}' + '{ENTER}',
+            sleep=2,
 
         # normally only the first window of the same session has the original title 
         #    "... - PuTTY"
