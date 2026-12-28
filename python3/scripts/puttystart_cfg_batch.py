@@ -105,14 +105,18 @@ def code(all_cfg, known, **opt):
 
         # get the text from the putty window title
         'texts=titlevar',
+    ],
 
-        if change_number:
+    if change_number:
+        steps += [
             # if change_number is given, this will be a jumpbox session.
             f'type=prod support' + '{ENTER}',
-            sleep=2,
+            'sleep=2',
             f'type={change_number}' + '{ENTER}',
-            sleep=2,
+            'sleep=2',
+        ]
 
+    steps += [
         # normally only the first window of the same session has the original title 
         #    "... - PuTTY"
         # if we see it, it means the putty window is not yet "matured" waiting
