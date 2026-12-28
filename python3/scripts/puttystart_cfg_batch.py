@@ -23,7 +23,7 @@ our_cfg = {
     'test_example': f'''
     {{{{prog}}}} wsl 3 -cn CHG123456
     {{{{prog}}}} wsl 3 -cf /path/to/change_file
-    {{{{prog}}}} wsl 3 \\mynas.abc.com\myshare\change_file.txt
+    {{{{prog}}}} wsl 3 //mynas.abc.com/myshare/change_file.txt
     ''',
 
     'usage_example': f'''
