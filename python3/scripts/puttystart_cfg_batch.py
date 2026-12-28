@@ -90,11 +90,32 @@ def code(all_cfg, known, **opt):
     siteenv_command = siteEnv.get_env('siteenv_command')
     print(f'siteenv_command={siteenv_command}')
 
-    # check whether pageant.exe is already running. if not, we exit.
-    pageant_running = tpsup.pstools.check_procs(['pageant.exe'])
-    if not pageant_running and not skip_pageant_check:
-        print(f'pageant.exe is not running. "start pageant.exe" to start it first.')
-        exit(0)
+    
+
+    if change_number:
+        # new way uses $USERPROFILE/downloads/key.ppk 
+        
+        # check if it exists and is within 3 hours.
+        key_file = os.path.join(os.environ['USERPROFILE'], 'downloads', 'key.ppk')
+        if not os.path.exists(key_file):
+            print(f'key file {key_file} does not exist. please download it from Service Now.')
+            exit(1)
+        
+        # check whether the key file is within 3 hours
+        mtime = os.path.getmtime(key_file)
+        import time
+        if time.time() - mtime > 3 * 60 * 60:
+            print(f'key file {key_file} is older than 3 hours. please download it from Service Now.')
+            exit(1)
+
+        print(f'key file {key_file} is valid and within 3 hours.')
+    else:
+        # old way relies on pageant.
+        # check whether pageant.exe is already running. if not, we exit.
+        pageant_running = tpsup.pstools.check_procs(['pageant.exe'])
+        if not pageant_running and not skip_pageant_check:
+            print(f'pageant.exe is not running. "start pageant.exe" to start it first.')
+            exit(0)
 
     # steps = known['REMAININGARGS']
     steps = [
@@ -108,15 +129,15 @@ def code(all_cfg, known, **opt):
     ],
 
     if change_number:
-        steps += [
+        steps.extend([
             # if change_number is given, this will be a jumpbox session.
             f'type=prod support' + '{ENTER}',
             'sleep=2',
             f'type={change_number}' + '{ENTER}',
             'sleep=2',
-        ]
+        ])
 
-    steps += [
+    steps.extend([
         # normally only the first window of the same session has the original title 
         #    "... - PuTTY"
         # if we see it, it means the putty window is not yet "matured" waiting
@@ -149,7 +170,7 @@ def code(all_cfg, known, **opt):
         f'sleep=2',
         f'end_while',
         'type=paa{ENTER}',
-    ]
+    ])
 
     print(f'steps = [')
     for step in steps:
