@@ -189,6 +189,9 @@ our_cfg = {
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_alert_js.html" "xpath=//button[@id='show-alert']" sleep=2 tp_click=alertResponse=leaveOpen sleep=1 alert=check alert=accept sleep=2 print=consolelog
     
     - test overlay popup
+    - without -sbp, overlay will be accepted automatically by selenium, so you won't see overlay from below command.
+    - with -sbp, overlay will be left open and then wait_for_overlay() to handle it.
+    {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_bidi_prompt.html" "xpath=//input[@id='unsaved-data']" click string=henry "xpath=//button[@id='navigate-away']" click sleep=2 overlay=check overlay=accept sleep=2 print=consolelog
     {{{{prog}}}} url="{HTTP_BASE}/ptslnm_test_overlay.html" steps=file_py="{TPP3}/ptslnm_test_overlay.py"
 
     - test assign variable from element's value, text, 

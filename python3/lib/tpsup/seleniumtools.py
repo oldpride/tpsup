@@ -893,21 +893,7 @@ class SeleniumEnv:
                 f"browser prompt is open: type={prompt.type}, "
                 f"message={prompt.message!r}"
             )
-        interactive = opt.get('interactive', 0)
-        if not interactive:
-            print("interactive is not set. we will sleep 1 second to let you see the alert, and then accept the prompt automatically")
-            time.sleep(1)
-            self.driver.browsing_context.handle_user_prompt(
-                context=prompt.context,
-                accept=True,
-            )
-        else:
-            print("Resolve the browser prompt, then return here and press Enter to continue.")
-            hit_enter_to_continue()
-        print("900")
-        self.open_browser_prompt = None
-        self.browser_prompt_event.clear()
-        print("901")
+            print("Prompt left open; use bidi=check or bidi=accept to inspect or handle it.")
         return True
  
 
@@ -1813,6 +1799,10 @@ class SeleniumEnv:
                 print(f"handle_page_change: driver is None, not initialized yet")
             return
 
+        if self.open_browser_prompt is not None:
+            print("handle_page_change: deferred because a BiDi user prompt is still open")
+            return
+
         message = None
 
         print(f"handle_page_change: driver.current_url={self.driver.current_url}, driver_url={self.driver_url}")
@@ -1844,6 +1834,26 @@ class SeleniumEnv:
                     alert=check,
                     alert=accept,
                     alert=dismiss,
+                ''',
+        },
+        "bidi": {
+            'need_arg': True,
+            'usage': '''
+                inspect or accept an open WebDriver BiDi user prompt.
+                Requires -sbp/--show-browser-prompts.
+                examples:
+                    bidi=check
+                    bidi=accept
+                ''',
+        },
+        "overlay": {
+            'need_arg': True,
+            'usage': '''
+                check for a visible overlay or click an XPath inside it.
+                examples:
+                    overlay=check
+                    overlay=xpath=.//button[@id='close-btn']
+                    overlay=css=button.close
                 ''',
         },
         "check_procs": {
@@ -2210,6 +2220,84 @@ class SeleniumEnv:
                     pass
                 else:
                     raise RuntimeError(f"unsupported alert action={action}")
+        elif cmd == "bidi":
+            if not self.showBrowserPrompts or self.prompt_event_handler_id is None:
+                raise RuntimeError("bidi commands require -sbp/--show-browser-prompts")
+
+            action = arg.strip().lower()
+            if action not in ('check', 'accept'):
+                raise RuntimeError(f"unsupported bidi action={action}; use 'check' or 'accept'")
+
+            if not self.browser_prompt_event.wait(timeout=5):
+                print("no open BiDi user prompt")
+                return ret
+
+            prompt = self.open_browser_prompt
+            if prompt is None:
+                print("no open BiDi user prompt")
+                self.browser_prompt_event.clear()
+                return ret
+
+            if action == 'check':
+                print(
+                    f"BiDi prompt is open: type={prompt.type}, "
+                    f"message={prompt.message!r}, context={prompt.context}"
+                )
+            else:
+                print(
+                    f"accepting BiDi prompt: type={prompt.type}, "
+                    f"message={prompt.message!r}"
+                )
+                self.driver.browsing_context.handle_user_prompt(
+                    context=prompt.context,
+                    accept=True,
+                )
+                self.open_browser_prompt = None
+                self.browser_prompt_event.clear()
+                self.handle_page_change(**opt)
+        elif cmd == "overlay":
+            overlay_xpath = opt.get(
+                'overlayXpath',
+                '//*[(@role="dialog" or @role="modal") and not(@aria-hidden="true")]',
+            )
+            if dryrun:
+                return ret
+
+            if arg == 'check':
+                try:
+                    overlay = WebDriverWait(self.driver, 3).until(
+                        EC.visibility_of_element_located((By.XPATH, overlay_xpath))
+                    )
+                except TimeoutException:
+                    print("no visible overlay")
+                else:
+                    print(f"visible overlay found: {overlay}")
+            else:
+                if arg.startswith('css='):
+                    by = By.CSS_SELECTOR
+                    selector = arg[len('css='):]
+                else:
+                    by = By.XPATH
+                    selector = arg
+                    if selector.startswith('xpath='):
+                        selector = selector[len('xpath='):]
+                    if selector.startswith('//'):
+                        selector = f'.{selector}'
+
+                overlay = None
+                try:
+                    overlay = WebDriverWait(self.driver, 3).until(
+                        EC.visibility_of_element_located((By.XPATH, overlay_xpath))
+                    )
+                except TimeoutException as ex:
+                    print("timed out waiting for a visible overlay. exception=TimeoutException")
+
+                if overlay:
+                    print(f"visible overlay found: {overlay}")
+                    target = overlay.find_element(by, selector)
+                    print(f"clicking overlay {by}={selector}")
+                    target.click()
+                    self.handle_page_change(**opt)
         elif cmd == "check_procs":
             tpsup.pstools.check_procs(arg)
         elif cmd == "clear_attr":

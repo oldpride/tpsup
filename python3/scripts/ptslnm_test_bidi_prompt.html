@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ptslnm BiDi Prompt Test</title>
+    <style>
+        body {
+            max-width: 720px;
+            margin: 3rem auto;
+            padding: 0 1.25rem;
+            color: #172033;
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+
+        main {
+            padding: 2rem;
+            border: 1px solid #d5dbea;
+            border-radius: 12px;
+            box-shadow: 0 8px 28px #17203312;
+        }
+
+        label,
+        input,
+        button {
+            display: block;
+        }
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            margin: .5rem 0 1rem;
+            padding: .7rem;
+        }
+
+        button {
+            padding: .7rem 1rem;
+            cursor: pointer;
+        }
+
+        .note {
+            color: #56627a;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>BiDi beforeunload prompt test</h1>
+        <p>Enter text to mark this page as having unsaved changes, then navigate away.</p>
+
+        <label for="unsaved-data">Unsaved form data</label>
+        <input id="unsaved-data" name="unsaved-data" autocomplete="off">
+
+        <button id="navigate-away" type="button" onclick="window.location.href = 'about:blank'">
+            Navigate away
+        </button>
+
+        <p class="note">
+            The browser displays its own beforeunload confirmation. Its wording and button
+            labels are controlled by the browser, not this page.
+        </p>
+    </main>
+
+    <script>
+        let hasUnsavedChanges = false;
+
+        document.getElementById('unsaved-data').addEventListener('input', () => {
+            hasUnsavedChanges = true;
+        });
+
+        window.addEventListener('beforeunload', (event) => {
+            if (hasUnsavedChanges) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+    </script>
+</body>
+
+</html>
