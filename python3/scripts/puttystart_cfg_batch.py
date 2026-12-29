@@ -135,7 +135,7 @@ def code(all_cfg, known, **opt):
             'sleep=2',
             f'type={change_number}' + '{ENTER}',
             'sleep=14',
-        ])
+        ]),
 
     steps.extend([
         # normally only the first window of the same session has the original title 
