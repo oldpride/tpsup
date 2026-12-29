@@ -156,7 +156,7 @@ def code(all_cfg, known, **opt):
         'sleep=2',
         f'type={siteenv_command}' + '{ENTER}',
         'texts=titlevar', # assign title text to variable titlevar
-        'code=print(titlevar[0])',
+        'python=print(titlevar[0])',
         'end_while',
 
         # 'sleep=1',
@@ -174,7 +174,7 @@ def code(all_cfg, known, **opt):
         f'type={siteenv_command}' + '{ENTER}',
         f'sleep=2',
         f'texts=titlevar', # assign title text to variable titlevar
-        f'code=print(titlevar[0])',
+        f'python=print(titlevar[0])',
         f'end_while',
         f'python=i=i+1',
         f'end_while',
