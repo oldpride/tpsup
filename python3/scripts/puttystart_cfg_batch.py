@@ -167,7 +167,7 @@ def code(all_cfg, known, **opt):
 
     if switch_user:
         steps.extend([
-            f'type=su {switch_user}' + '{ENTER}',
+            f'type=su - {switch_user}' + '{ENTER}',
             'sleep=1',
             f'type={siteenv_command}' + '{ENTER}',
         ])
@@ -206,7 +206,7 @@ def code(all_cfg, known, **opt):
 
     if switch_user:
         steps.extend([
-            f'type=su {switch_user}' + '{ENTER}',
+            f'type=su - {switch_user}' + '{ENTER}',
             'sleep=1',
             f'type={siteenv_command}' + '{ENTER}',
         ])
