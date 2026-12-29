@@ -94,7 +94,7 @@ def code(all_cfg, known, **opt):
 
     if change_number:
         # new way uses $USERPROFILE/downloads/key.ppk 
-        
+
         # check if it exists and is within 3 hours.
         key_file = os.path.join(os.environ['USERPROFILE'], 'downloads', 'key.ppk')
         if not os.path.exists(key_file):
@@ -134,7 +134,7 @@ def code(all_cfg, known, **opt):
             f'type=prod support' + '{ENTER}',
             'sleep=2',
             f'type={change_number}' + '{ENTER}',
-            'sleep=2',
+            'sleep=14',
         ])
 
     steps.extend([
@@ -154,23 +154,31 @@ def code(all_cfg, known, **opt):
 
         'while=exp=titlevar[0].endswith(" - PuTTY")',
         'sleep=2',
-        'texts=titlevar',
+        f'type={siteenv_command}' + '{ENTER}',
+        'texts=titlevar', # assign title text to variable titlevar
         'end_while',
 
-        'sleep=1',
-        f'type={siteenv_command}' + '{ENTER}',
-        'sleep=2',
+        # 'sleep=1',
+        # f'type={siteenv_command}' + '{ENTER}',
+        # 'sleep=2',
 
         # loop to open the rest instances without user interaction
         'python=i=1',
         f'while=exp=i<{instance_count}',
         f'start=putty -load {session_name}',
+        f'sleep=4',
+        f'texts=titlevar', # assign title text to variable titlevar
+        f'code=print(f"putty window title = {{titlevar[0]}}")',
+        f'while=exp=titlevar[0].endswith(" - PuTTY")',
         f'type={siteenv_command}' + '{ENTER}',
-        f'python=i=i+1',
         f'sleep=2',
+        f'texts=titlevar', # assign title text to variable titlevar
+        f'code=print(f"putty window title = {{titlevar[0]}}")',
+        f'end_while',
+        f'python=i=i+1',
         f'end_while',
         'type=paa{ENTER}',
-    ])
+    ]),
 
     print(f'steps = [')
     for step in steps:
