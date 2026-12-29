@@ -169,7 +169,7 @@ def code(all_cfg, known, **opt):
         f'start=putty -load {session_name}',
         f'sleep=4',
         f'texts=titlevar', # assign title text to variable titlevar
-        f'code=print(titlevar[0])',
+        f'python=print(titlevar[0])',
         f'while=exp=titlevar[0].endswith(" - PuTTY")',
         f'type={siteenv_command}' + '{ENTER}',
         f'sleep=2',
