@@ -70,8 +70,7 @@ def code(all_cfg, known, **opt):
     elif change_number:
         print(f'change_number from command line: {change_number}')
     else:
-        print(f'change_number is not provided.')
-        exit(1)
+        print(f'INFO: change_number is not provided.')
 
     session_name = opt['session_name']
     instance_count = opt['instance_count']
@@ -182,7 +181,18 @@ def code(all_cfg, known, **opt):
         'python=i=1',
         f'while=exp=i<{instance_count}',
         f'start=putty -load {session_name}',
-        f'sleep=6',
+    ])
+
+    if change_number:
+        steps.extend([
+            f'sleep=6',
+        ])
+    else:
+        steps.extend([
+            f'sleep=2',
+        ])
+
+    steps.extend([
         f'texts=titlevar', # assign title text to variable titlevar
         f'python=print(titlevar[0])',
         f'while=exp=titlevar[0].endswith(" - PuTTY")',
