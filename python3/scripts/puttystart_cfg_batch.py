@@ -126,7 +126,7 @@ def code(all_cfg, known, **opt):
 
         # get the text from the putty window title
         'texts=titlevar',
-    ],
+    ]
 
     if change_number:
         steps.extend([
