@@ -17,13 +17,15 @@ our_cfg = {
     'extra_args': {
         'skip_pageant_check': {'switches': ['-spc', '--skip_pageant_check'], 'action': 'store_true', 'default': False, 'help': "skip pageant.exe check"},
         'change_number': {'switches': ['-cn', '--change_number'], 'type': str, 'default': None, 'help': "Service Now CHGnumber to use for this session"},
-        'change_file': {'switches': ['-cf', '--change_file'], 'type': str, 'default': None, 'help': "path to file that contains Service Now CHG number"}
+        'change_file': {'switches': ['-cf', '--change_file'], 'type': str, 'default': None, 'help': "path to file that contains Service Now CHG number"},
+        'su': {'switches': ['-su', '--switch_user'], 'type': str, 'default': None, 'help': "switch user to this user after login"},
     },
 
     'test_example': f'''
     {{{{prog}}}} wsl 3 -cn CHG123456
     {{{{prog}}}} wsl 3 -cf /path/to/change_file
-    {{{{prog}}}} wsl 3 //mynas.abc.com/myshare/change_file.txt
+    {{{{prog}}}} wsl 3 -cf //mynas.abc.com/myshare/change_file.txt
+    {{{{prog}}}} wsl 3 -su root -cn CHG123456
     ''',
 
     'usage_example': f'''
@@ -55,6 +57,7 @@ def code(all_cfg, known, **opt):
     explore = opt.get('explore', 0)
     change_number = opt.get('change_number', None)
     change_file = opt.get('change_file', None)
+    switch_user = opt.get('su', None)
 
     if change_file:
         with open(change_file, 'r') as f:
@@ -89,8 +92,6 @@ def code(all_cfg, known, **opt):
     # get siteenv command from env
     siteenv_command = siteEnv.get_env('siteenv_command')
     print(f'siteenv_command={siteenv_command}')
-
-    
 
     if change_number:
         # new way uses $USERPROFILE/downloads/key.ppk 
@@ -163,7 +164,16 @@ def code(all_cfg, known, **opt):
         'texts=titlevar', # assign title text to variable titlevar
         'python=print(titlevar[0])',
         'end_while',
+    ])
 
+    if switch_user:
+        steps.extend([
+            f'type=su {switch_user}' + '{ENTER}',
+            'sleep=1',
+            f'type={siteenv_command}' + '{ENTER}',
+        ])
+
+    steps.extend([
         # 'sleep=1',
         # f'type={siteenv_command}' + '{ENTER}',
         # 'sleep=2',
@@ -182,6 +192,16 @@ def code(all_cfg, known, **opt):
         f'python=print(titlevar[0])',
         f'end_while',
         f'python=i=i+1',
+    ])
+
+    if switch_user:
+        steps.extend([
+            f'type=su {switch_user}' + '{ENTER}',
+            'sleep=1',
+            f'type={siteenv_command}' + '{ENTER}',
+        ])
+
+    steps.extend([
         f'end_while',
         'type=paa{ENTER}',
     ]),
