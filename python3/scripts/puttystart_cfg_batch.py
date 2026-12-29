@@ -105,7 +105,12 @@ def code(all_cfg, known, **opt):
         mtime = os.path.getmtime(key_file)
         import time
         if time.time() - mtime > 3 * 60 * 60:
-            print(f'key file {key_file} is older than 3 hours. please download it from Service Now.')
+            print(f'key file {key_file} is older than 3 hours. rename the file to key_old.ppk')
+            # rename the old key file to key_old.ppk
+            old_key_file = os.path.join(os.environ['USERPROFILE'], 'downloads', 'key_old.ppk')
+            os.rename(key_file, old_key_file)
+
+            print(f'please regenerate and download the key again')            
             exit(1)
 
         print(f'key file {key_file} is valid and within 3 hours.')
