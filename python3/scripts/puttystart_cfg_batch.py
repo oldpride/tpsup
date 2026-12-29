@@ -167,7 +167,7 @@ def code(all_cfg, known, **opt):
         'python=i=1',
         f'while=exp=i<{instance_count}',
         f'start=putty -load {session_name}',
-        f'sleep=4',
+        f'sleep=6',
         f'texts=titlevar', # assign title text to variable titlevar
         f'python=print(titlevar[0])',
         f'while=exp=titlevar[0].endswith(" - PuTTY")',
