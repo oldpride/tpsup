@@ -15,7 +15,7 @@ our_cfg = {
     ],
 
     'extra_args': {
-        'skip_pageant_check': {'switches': ['-spc', '--skip_pageant_check'], 'action': 'store_true', 'default': False, 'help': "skip pageant.exe check"},
+        'skip_pageant_check': {'switches': ['-npg', '--skip_pageant_check'], 'action': 'store_true', 'default': False, 'help': "skip pageant.exe check"},
         'change_number': {'switches': ['-cn', '--change_number'], 'type': str, 'default': None, 'help': "Service Now CHGnumber to use for this session"},
         'change_file': {'switches': ['-cf', '--change_file'], 'type': str, 'default': None, 'help': "path to file that contains Service Now CHG number"},
         'su': {'switches': ['-su', '--switch_user'], 'type': str, 'default': None, 'help': "switch user to this user after login"},
@@ -99,28 +99,33 @@ def code(all_cfg, known, **opt):
         key_file = os.path.join(os.environ['USERPROFILE'], 'downloads', 'key.ppk')
         if not os.path.exists(key_file):
             print(f'key file {key_file} does not exist. please download it from Service Now.')
-            exit(1)
-        
-        # check whether the key file is within 3 hours
-        mtime = os.path.getmtime(key_file)
-        import time
-        if time.time() - mtime > 3 * 60 * 60:
-            print(f'key file {key_file} is older than 3 hours. rename the file to key_old.ppk')
-            # rename the old key file to key_old.ppk
-            old_key_file = os.path.join(os.environ['USERPROFILE'], 'downloads', 'key_old.ppk')
-            os.rename(key_file, old_key_file)
+            if not dryrun:
+                exit(1)
+        else:
+            # check whether the key file is within 3 hours
+            mtime = os.path.getmtime(key_file)
+            import time
+            if time.time() - mtime > 3 * 60 * 60:
+                print(f'key file {key_file} is older than 3 hours. rename the file to key_old.ppk')
+                # rename the old key file to key_old.ppk
+                old_key_file = os.path.join(os.environ['USERPROFILE'], 'downloads', 'key_old.ppk')
+                if not dryrun:
+                    os.rename(key_file, old_key_file)
 
-            print(f'please regenerate and download the key again')            
-            exit(1)
-
-        print(f'key file {key_file} is valid and within 3 hours.')
+                print(f'please regenerate and download the key again')                       
+                if not dryrun:
+                    exit(1)
+            else:
+                print(f'key file {key_file} is valid and within 3 hours.')  
     else:
-        # old way relies on pageant.
-        # check whether pageant.exe is already running. if not, we exit.
-        pageant_running = tpsup.pstools.check_procs(['pageant.exe'])
-        if not pageant_running and not skip_pageant_check:
-            print(f'pageant.exe is not running. "start pageant.exe" to start it first.')
-            exit(0)
+        if not skip_pageant_check:
+            # old way relies on pageant.
+            # check whether pageant.exe is already running. if not, we exit.
+            pageant_running = tpsup.pstools.check_procs(['pageant.exe'])
+            if not pageant_running:
+                print(f'pageant.exe is not running. "start pageant.exe" to start it first.')
+                if not dryrun:
+                    exit(0)
 
     # steps = known['REMAININGARGS']
     steps = [
@@ -157,12 +162,21 @@ def code(all_cfg, known, **opt):
         #       until user types the command to login, which changes the title.
         f'type={siteenv_command}' + '{ENTER}',
 
+        'python=login_attempt=0',
         'while=exp=titlevar[0].endswith(" - PuTTY")',
+        'python=login_attempt=login_attempt+1',
+        'if=exp=login_attempt>5',
+        'exit=1',  # if first connection failed, exit with error code 1
+        'end_if',
         'sleep=2',
         f'type={siteenv_command}' + '{ENTER}',
         'texts=titlevar', # assign title text to variable titlevar
         'python=print(titlevar[0])',
         'end_while',
+        'if=exp=titlevar[0].endswith(" - PuTTY")',
+        'python=print("PuTTY login did not complete after 5 attempts; exiting")',
+        'python=exit(1)',
+        'end_if',
     ])
 
     if switch_user:
@@ -195,7 +209,9 @@ def code(all_cfg, known, **opt):
     steps.extend([
         f'texts=titlevar', # assign title text to variable titlevar
         f'python=print(titlevar[0])',
-        f'while=exp=titlevar[0].endswith(" - PuTTY")',
+        f'python=login_attempt=0',
+        f'while=exp=titlevar[0].endswith(" - PuTTY") and login_attempt<5',
+        f'python=login_attempt=login_attempt+1',
         f'type={siteenv_command}' + '{ENTER}',
         f'sleep=2',
         f'texts=titlevar', # assign title text to variable titlevar

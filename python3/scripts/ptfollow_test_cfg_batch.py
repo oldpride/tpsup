@@ -13,7 +13,7 @@ from tpsup.logbasic import log_FileFuncLine
 import tpsup.pstools
 from pprint import pformat
 
-from tpsup.utilbasic import hit_enter_to_continue
+from tpsup.interactivetools import hit_enter_to_continue
 
 HOME = tpsup.envtools.get_home_dir()
 TPSUP = os.environ['TPSUP']

@@ -1133,29 +1133,72 @@ class UiaEnv:
 
             print(f"searching windows in scope={scope1} with criteria={criteria_dict1}, level2_dict={level2_dict}")
             print(f"\n-------------- search results begin --------------")
+            total_windows_searched = 0
+            total_top_windows_searched = 0
             for w in search_windows:
+                total_top_windows_searched += 1
                 if scope1 in ['top', 'desktop']:
                     search_top_window = w
                 else:
                     # scope == 'current'
                     search_top_window = self.top_window
-                # recursively search the window and its descendants
-                self.match_count = self.find_process_one_window(w, criteria_dict1, search_top_window, level2_dict, **opt)
+                # # recursively search the window and its descendants
+                # self.match_count = self.find_process_one_window(w, criteria_dict1, search_top_window, level2_dict, **opt)
 
-                def long_search():
-                    count = 0
-                    for dw in w.descendants():
-                        self.match_count += self.find_process_one_window(dw, criteria_dict1, search_top_window, level2_dict, **opt)
-                        count += 1
-                        if count %100 == 0 and debug:
-                            print(f"checked {count} descendant windows...")          
+                # def long_search():
+                #     count = 0
+                #     for dw in w.descendants():
+                #         self.match_count += self.find_process_one_window(dw, criteria_dict1, search_top_window, level2_dict, **opt)
+                #         count += 1
+                #         if count %100 == 0 and debug:
+                #             print(f"checked {count} descendant windows...")           
 
-                thread = threading.Thread(target=long_search)
+                # thread = threading.Thread(target=long_search)
+                # thread.start()
+                # thread.join(timeout=timeout)
+                # if thread.is_alive():
+                #     print(f"search timeout after {timeout}s, skipping children of window={self.get_window_spec(w)}")
+                # run the whole search of this window in a daemon thread, so that a hung or
+                # destroyed window (eg. a popup closed by our own click) can neither block
+                # us forever nor keep the process alive at exit.
+                subtotal_windows_searched = 0
+
+                def search_one_top():
+                    nonlocal subtotal_windows_searched, total_windows_searched
+                    try:
+                        subtotal_windows_searched += 1
+                        total_windows_searched += 1
+                        self.match_count = self.find_process_one_window(w, criteria_dict1, search_top_window, level2_dict, **opt)
+                        count = 0
+                        for dw in w.descendants():
+                            try:
+                                subtotal_windows_searched += 1
+                                total_windows_searched += 1
+                                self.match_count += self.find_process_one_window(dw, criteria_dict1, search_top_window, level2_dict, **opt)
+                            except Exception as e:
+                                # the window may have been destroyed by a previous click
+                                if debug:
+                                    print(f"skip descendant window due to {type(e).__name__}: {e}")
+                            count += 1
+                            if count % 100 == 0:
+                                print(f"in top window title={clean_text(w.window_text())}, checked {count} descendant windows...")
+                    except Exception as e:
+                        if debug:
+                            print(f"skip window due to {type(e).__name__}: {e}")
+
+                self.match_count = 0
+                thread = threading.Thread(target=search_one_top, daemon=True)
                 thread.start()
                 thread.join(timeout=timeout)
                 if thread.is_alive():
-                    print(f"search timeout after {timeout}s, skipping children of window={self.get_window_spec(w)}")
-            print(f"-------------- search results end ----------------\n")
+                    print(f"search timeout after {timeout}s, skipping window title={clean_text(w.window_text())}")
+                if verbose or debug:
+                    print(f"thread top window title={clean_text(w.window_text())}, subtotal windows searched={subtotal_windows_searched}")
+
+
+            print(f"-------------- search results end ----------------")
+            print(f"total top windows searched={total_top_windows_searched}")
+            print(f"total windows searched={total_windows_searched}")
             if self.match_count > 0:
                 if scope1 == 'desktop':
                     print(f"scope1=desktop, use desktop+top or connect command to connect to the matched top window.")

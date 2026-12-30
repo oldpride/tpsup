@@ -348,10 +348,7 @@ def swagger(cfg, args,
         if method == 'POST':
             post_data = cfg.get('post_data')
 
-            if post_data:
-                # sometimes curl's POST method doesn't want -d at all.
-                # therefore don't use -d "" when it is not defined.
-
+            if post_data is not None:
                 if post_data == 'json_array_number':
                     post_data = ','.join(args)
                     post_data = f"[{post_data}]"

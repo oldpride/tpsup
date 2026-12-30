@@ -1,0 +1,10 @@
+# test file for ptfollow_test.py
+
+"code=print('start');i=0"
+"while=exp=i<3"
+    "code=print(i);i+=1"
+    "if=exp=i>1"
+        "break"
+    end_if
+    "code=print('after inner if; should be printed')"
+end_while
