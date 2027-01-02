@@ -14,6 +14,7 @@ from typing import Union
 import tpsup.locatetools
 from tpsup.logbasic import log_FileFuncLine
 import tpsup.keyvaluetools
+import tpsup.ocrtools
 import threading
 
 def dump_window(o: Union[WindowSpecification, UIAWrapper], app: Application = None) -> None:
@@ -129,7 +130,7 @@ class UiaEnv:
 
     locate_usage_by_cmd = {
         'backend': {
-            'usage': '''
+            'usage': """
                 get or set the backend to win32 or uia. default is uia.
                 examples:
                 backend     # get the current backend
@@ -139,12 +140,12 @@ class UiaEnv:
                 changing backend will
                 - trigger 'app' and 'desktop' to use the new backend.
                 - not trigger re-connect, use 'connect' command to re-connect.
-            ''',
+            """,
         },
         'child': {
             'short': 'c',
             'need_arg': True,
-            'usage': '''
+            'usage': """
                 child=index
                 child=spec
                 locate a child index from the descendants list or a spec.
@@ -152,37 +153,37 @@ class UiaEnv:
                 examples:
                     c=13
                     c=title="Untitled - Notepad" control_type="Edit"
-                ''',
+                """,
         },
         'child2': {
             'short': 'c2',
             'need_arg': True,
-            'usage': '''
+            'usage': """
                 legacy version of child command, following after descendants2 command.
-            ''',
+            """,
         },
         'click': {
             'short': 'cl',
             'no_arg': True,
-            'usage': '''
+            'usage': """
                 click the the current window.
                 examples:
                 click
-            ''',
+            """,
         },
         'control_identifiers': {
             'short': 'ci',
             'no_arg': True,
-            'usage': '''
+            'usage': """
                 get the control identifiers of the current window
                 ci
-            ''',
+            """,
         },
         'connect': {
             'short': 'conn',
             'need_arg': True,
             'has_dryrun': True,
-            'usage': '''
+            'usage': """
                 connect with title_re, title, pid, auto_id, class, type
                 examples:
                 optionally run 'desktop' command to list top windows first.
@@ -198,19 +199,19 @@ class UiaEnv:
                 conn=type=Window # control_type
                 
                 
-                ''',
+                """,
         },
         'current': {
             'no_arg': True,
-            'usage': '''
+            'usage': """
                 print the current window spec.
                 current
-            ''',
+            """,
         },
         'descendants': {
             'short': 'desc',
             'has_dryrun': 1,
-            'usage': '''
+            'usage': """
                 list all descendant windows of the current window. 
                 showing parent-child relationship using indentation.
                 some children will only show after you click parent.
@@ -227,19 +228,19 @@ class UiaEnv:
                     desc=timeout=2
                 to list descendants of top window, use 'top' command to switch 
                     current window to top window first.
-            ''',
+            """,
         },
         'descendants2': {
             'short': 'desc2',
             'has_dryrun': 1,
-            'usage': '''
+            'usage': """
                 legacy version of descendants command by extracting from self.window_and_child_specs
                 from control_identifiers() output.
-            ''',
+            """,
         },
         'desktop': {
             'short': 'desk',
-            'usage': '''
+            'usage': """
                 list all top windows of the desktop.
                 'connect' command can be used to connect to one of the top windows.
                 examples:
@@ -254,12 +255,12 @@ class UiaEnv:
                     - you will see more top windows, including some system windows.
                     - control_type, automation_id are often not available.
                     - is_visible and is_enabled are often false.
-            ''',
+            """,
         },
         'find': {
             'need_arg': 1,
             'has_dryrun': 1,
-            'usage': '''
+            'usage': """
                 search for windows matching the criteria.
                 similar to unix 'find' command.
                     find=criterias
@@ -339,13 +340,13 @@ class UiaEnv:
                         backend=win32   # the move command only works with win32 backend
                         find=title_re=".*PuTTY.*Error.*" scope=desktop action action=move=topleft timeout=3 title2="OK" action2=click
                 if search scope was desktop, you can use 'connect=title=...' to connect to the matched top window.       
-            ''',
+            """,
         },      
         'move': {
             'need_arg': True,
             'has_dryrun': 1,
             'short': 'mv',
-            'usage': '''
+            'usage': """
                 this only works after command backend=win32.
                 you may need to 'click' the current window first to bring it to front.
 
@@ -360,28 +361,28 @@ class UiaEnv:
                     move=center
                     move=tl
                     move=100,200
-                ''',
+                """,
         }, 
         'outline': {
-            'usage': '''
+            'usage': """
                 outline      # show current outline status
                 outline=yes  # or true, 1, to turn on outline
                 outline=no   # or false, 0, to turn off outline
                 draw an outline of the current window.
-                ''',
+                """,
         },
 
         'start': {
             'need_arg': True,
-            'usage': '''
+            'usage': """
                 start=notepad.exe
                 start="C:\\Program Files\\Mozilla Firefox\\firefox.exe"
                 start="C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"
                 s="C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
-                ''',
+                """,
         },
         'texts': {
-            'usage': '''
+            'usage': """
                 get the texts of the current window.
                 if variable is given, store the texts in the list, a global var.
                 texts
@@ -389,11 +390,11 @@ class UiaEnv:
             examples:
                 texts
                 texts=txt_list                
-            ''',
+            """,
         },
         'title': {
             'siblings': ['title_re'],
-            'usage': '''
+            'usage': """
                 set or get title or title_re.
                     - set: set the title or title_re for the next 'start' command.
                     - get: get the current value of title or title_re.
@@ -407,10 +408,10 @@ class UiaEnv:
                     title=unset
                     title_re=unset
 
-            ''',
+            """,
         },
         'top' : {
-            'usage': '''
+            'usage': """
                 top           # switch current window to top window.
                 top=<index>   # switch current window to the top window by index from 'desktop' command.
 
@@ -418,36 +419,47 @@ class UiaEnv:
                     - only pywinauto.Application has top_window().
                     - pywinauto.Desktop doesn't have top_window().
                     - desktop has top windows which we can connect to.
-            ''',
+            """,
         },
         'type': {
             'short': 'ty',
             'need_arg': 1,
-            'usage': '''
+            'usage': """
                 type keyboard keys into the current window.
                 ty=hello
                 ty="hello world{ENTER}"
                 typ="hello{SPACE}world{ENTER}"   # sometimespace needs to be explicit
                 ty={UP}
                 ty={F5}
-            ''',
+            """,
+        },
+        'ocr': {
+            'need_arg': True,
+            'usage': """
+                perform OCR on the current window.
+                ocr=print       # print OCR text
+                ocr=re=<regex>  # search OCR text
+                ocr=wait_re=<regex>  # wait until regex appears
+                ocr=timeout=<seconds>
+                ocr=interval=<seconds>
+            """,
         },
 
     }
 
     def get_windowspec_from_uiawrapper(self, u: UIAWrapper) -> WindowSpecification:
-        '''
+        """
         get the WindowSpecification from a UIAWrapper.
-        '''
+        """
         handle = u.handle
         w:WindowSpecification = self.app.window(handle=handle)
         return w
 
     def get_control_identifiers(self, o: Union[WindowSpecification, UIAWrapper]) -> str:
-        '''
+        """
         return the control identifiers as a string.
         by default, print_control_identifiers prints to stdout.
-        '''
+        """
         # Create a StringIO object to capture the output
         old_stdout = sys.stdout
         redirected_output = io.StringIO()
@@ -476,67 +488,16 @@ class UiaEnv:
                               search_top_window: WindowSpecification,
                               level2_dict: dict, # level 2 match criteria
                               **opt) -> int: # return number of matches
-        '''
+        """
         process a window in search mode, according to 
-        '''
+        """
         debug = opt.get('debug', False)
         indent = opt.get('indent', '')  
         w1_spec = self.get_window_spec(w1)
         if debug:
             print(f"checking window: w1={w1_spec}")
-        if 'title_re' in mc1:
-            if re.search(mc1['title_re'], w1_spec['title'], re.IGNORECASE):
-                if debug:
-                    print(f"matched title_re={mc1['title_re']} with title={w1_spec['title']}")
-            else:
-                if debug:
-                    print(f"title={w1_spec['title']} doesn't match title_re={mc1['title_re']}")
-                return 0
-
-        if 'title' in mc1:
-            if mc1['title'].lower() == w1_spec['title'].lower():
-                if debug:
-                    print(f"matched actual title={mc1['title']} with expected title={w1_spec['title']}")
-            else:
-                if debug:
-                    print(f"actual title={w1_spec['title']} doesn't match expected title={mc1['title']}")
-                return 0
-
-        if 'control_type' in mc1:
-            if mc1['control_type'].lower() == w1_spec['control_type'].lower():
-                if debug:
-                    print(f"matched actual control_type={mc1['control_type']} with expected control_type={w1_spec['control_type']}")
-            else:
-                if debug:
-                    print(f"actual control_type={w1_spec['control_type']} doesn't match expected control_type={mc1['control_type']}")
-                return 0
-
-        if 'class_name' in mc1:
-            if mc1['class_name'].lower() == w1_spec['class_name'].lower():
-                if debug:
-                    print(f"matched actual class_name={mc1['class_name']} with expected class_name={w1_spec['class_name']}")
-            else:
-                if debug:
-                    print(f"actual class_name={w1_spec['class_name']} doesn't match expected class_name={mc1['class_name']}")
-                return 0
-
-        if 'process_id' in mc1:
-            if int(mc1['process_id']) == w1_spec['process_id']:
-                if debug:
-                    print(f"matched actual process_id={mc1['process_id']} with expected process_id={w1_spec['process_id']}")
-            else:
-                if debug:
-                    print(f"actual process_id={w1_spec['process_id']} doesn't match expected process_id={mc1['process_id']}")
-                return 0
-
-        if 'automation_id' in mc1:
-            if mc1['automation_id'].lower() == w1_spec['automation_id'].lower():
-                if debug:
-                    print(f"matched actual automation_id={mc1['automation_id']} with expected automation_id={w1_spec['automation_id']}")
-            else:
-                if debug:
-                    print(f"actual automation_id={w1_spec['automation_id']} doesn't match expected automation_id={mc1['automation_id']}")
-                return 0
+        if not window_matches_criteria(w1, mc1, debug=debug):
+            return 0
 
         # if we reach here, we have a match. always print it with top window info
         print()
@@ -634,11 +595,11 @@ class UiaEnv:
                     print(f"'app', 'desktop' will be re-initialized with the new backend.")
                     # note: changing backend will not trigger re-connect, use 'connect' command to re
         elif long_cmd == 'child':
-            '''
+            """
                 child=<index>       # if integer, switch current_window to the 'descendants' index.
                 child=top           # switch current_window to top_window
                 child=child_spec    # switch current_window to top_window's child window matching child_spec.
-            '''
+            """
 
             if self.top_window is None:
                 print("ERROR: top_window is None, cannot locate")
@@ -673,7 +634,7 @@ class UiaEnv:
                 self.descendants = None  # clear descendants because current_window is changed.
                 print(f"switched current_window to top_window: {self.get_window_spec(self.current_window, format='str')}")
             else:
-                '''
+                """
                 child_spec is a string like 
                     title="OK" control_type="Button", 
                     title_re=.*Notepad.*
@@ -690,7 +651,7 @@ class UiaEnv:
                 quotes around title value are optional.
 
                 we need to parse the string into a dict.
-                '''
+                """
                 parts = tpsup.keyvaluetools.parse_keyvalue(arg)
 
                 criteria_dict1 = {}
@@ -726,9 +687,9 @@ class UiaEnv:
                 #     self.descendants = None  # clear descendants because current_window is gone or changed.
                 #     print(f"failed to locate child_spec {criteria_dict1} from {k}")
         elif long_cmd == 'child2':
-            '''
+            """
             legacy version of child command, following after descendants2 command.
-            '''
+            """
             if self.descendants2 is None:
                 print("Error: you need to run 'descendants2' command first")
                 ret['success'] = False
@@ -762,7 +723,7 @@ class UiaEnv:
                     self.current_window = None
                     self.descendants = []  # clear descendants because current_window is gone or changed.
         elif long_cmd == 'connect':
-            '''
+            """
             connect with title_re, title
             conn=title_re=.*tianjunk.*
             conn=re=.*tianjunk.*    # same as above
@@ -770,7 +731,7 @@ class UiaEnv:
             conn=class=Notepad
             conn=pid=1234  # process id of the top window
             conn=auto_id=2 # automation_id
-            '''
+            """
             kv_pairs = tpsup.keyvaluetools.parse_keyvalue(arg)
             conn_param_dict = {}
             for kv in kv_pairs:
@@ -826,11 +787,11 @@ class UiaEnv:
                     print(f"ElementNotFoundError: current_window is not valid, either closed or you need to wait longer.")
                     ret['bad_input'] = True
         elif long_cmd == 'current':
-            '''
+            """
             print the current state:
             top_window
             current_window
-            '''
+            """
             print(f"app.process={self.app.process}")
 
             if self.top_window is None:
@@ -843,7 +804,7 @@ class UiaEnv:
                 print(f"top_window.process_id()={self.top_window.process_id() if self.top_window else None}")
 
         elif long_cmd == 'descendants':
-            '''
+            """
             attributes:
                     depth:     max depth of children, default 5
                     timeout:       default 2s
@@ -852,7 +813,7 @@ class UiaEnv:
                     desc               # default depth=5 from current window
                     desc=depth=1       # only the children of top window
                     desc=timeout=2
-            '''
+            """
             # parse the attributes
             maxdepth=5
             maxcount=100
@@ -912,10 +873,10 @@ class UiaEnv:
                 print(f"use 'top' to switch current_window to top_window.")
                 print(f"use 'click' to click the current_window.")
         elif long_cmd == 'descendants2':
-            '''
+            """
             legacy version of descendants command by extracting from self.window_and_child_specs
             from control_identifiers() output.
-            '''
+            """
             if self.current_window is None:
                 print("current_window is None, cannot list descendants2")
                 print("use 'desktop' + 'top' or 'connect' command first to connect to an app's top window.")
@@ -930,7 +891,7 @@ class UiaEnv:
             print(f"\nuse 'child2=<index>' to locate a descendant window and set it as current_window.")
                     
         elif long_cmd == 'desktop':
-            '''
+            """
             list all top windows of the desktop.
             'connect' command can be used to connect to one of the top windows.
             examples:
@@ -941,7 +902,7 @@ class UiaEnv:
                 desk=pid=1234  # process id of the top window
                 desk=auto_id=some_id  # automation id of the top window
                 desk=backend=win32  # list top windows using win32 backend
-            '''
+            """
             # parse arg for match criteria
             if arg:
                 criteria_list = tpsup.keyvaluetools.parse_keyvalue(arg)
@@ -1009,18 +970,19 @@ class UiaEnv:
                 i += 1
             print(f"\nuse top=<index> or connect=title=... to connect to one of the top windows.")
         elif long_cmd == 'find':
-            '''
+            """
             find=criterias
 
             separator is space.
-            '''
+            """
             # parse arg into a dict
             criteria_list = tpsup.keyvaluetools.parse_keyvalue(arg)
             criteria_dict1 = {'actions': []}
-            criteria_dict2 = {'actions': []}
+            criteria_dict2 = {}
 
             scope1 = 'top' # default scope
             scope2 = None
+            pid = None
 
             timeout = 5 # seconds
 
@@ -1036,7 +998,7 @@ class UiaEnv:
                 elif k == 'action2':
                     if v not in ['click'] and not re.match(r'(move|type)=.*', v):
                         raise ValueError(f"invalid {k}={v} in criteria={original}, must be one of click, move=, type=...")
-                    criteria_dict2['actions'].append(v)
+                    criteria_dict2.setdefault('actions', []).append(v)
                 elif k == 'auto_id':
                     criteria_dict1['automation_id'] = v
                 elif k == 'auto_id2':
@@ -1074,7 +1036,7 @@ class UiaEnv:
                         raise ValueError(f"cannot have both title and title_re in criteria={original}")
                     criteria_dict1['title_re'] = v
                 elif k == 'title_re2':
-                    if 'title2' in criteria_dict2:
+                    if 'title' in criteria_dict2:
                         raise ValueError(f"cannot have both title2 and title_re2 in criteria={original}")
                     criteria_dict2['title_re'] = v
                 elif k == 'title':
@@ -1095,9 +1057,10 @@ class UiaEnv:
             if debug:
                 print(f"parsed criteria_dict1={criteria_dict1},\n criteria_dict2={criteria_dict2}, scope={scope1}")
 
-            if scope2 and not criteria_dict2:
-                raise ValueError(f"scope2={scope2} is given, but no level 2 criteria is given.")
-            if criteria_dict2 and not scope2:
+            has_level2_criteria = any(k != 'actions' for k in criteria_dict2)
+            if (scope2 or criteria_dict2.get('actions')) and not has_level2_criteria:
+                raise ValueError("scope2 or action2 is given, but no level 2 criteria is given.")
+            if has_level2_criteria and not scope2:
                 scope2 = 'all' # default scope2
 
             if scope1 != 'desktop' and pid is not None:
@@ -1205,6 +1168,34 @@ class UiaEnv:
         elif long_cmd == 'move':
             self.move(self.current_window, arg, **opt)
 
+        elif long_cmd == 'ocr':
+            if not hasattr(self, 'ocr_wait_timeout'):
+                self.ocr_wait_timeout = tpsup.ocrtools.OCR_DEFAULTS['wait_timeout']
+            if not hasattr(self, 'ocr_wait_interval'):
+                self.ocr_wait_interval = tpsup.ocrtools.OCR_DEFAULTS['wait_interval']
+
+            if arg == 'print':
+                print(self.ocr(**opt))
+            elif arg.startswith('re='):
+                pattern = arg[len('re=')]
+                opt['wait_pattern'] = pattern
+                text = self.ocr(**opt)
+                print(text)
+                ret['success'] = bool(text)
+            elif arg.startswith('wait_re='):
+                pattern = arg[len('wait_re=')]
+                opt['wait_pattern'] = pattern
+                opt['wait_timeout'] = self.ocr_wait_timeout
+                opt['wait_interval'] = self.ocr_wait_interval
+                text = self.ocr(**opt)
+                print(text)
+                ret['success'] = bool(text)
+            elif arg.startswith('timeout='):
+                self.ocr_wait_timeout = float(arg[len('timeout='):])
+            elif arg.startswith('interval='):
+                self.ocr_wait_interval = float(arg[len('interval='):])
+            else:
+                raise ValueError(f"unknown ocr argument {arg}")
         elif long_cmd == 'outline':
             if arg is None:
                 print(f"outline status={self.outline}")
@@ -1216,7 +1207,7 @@ class UiaEnv:
                 print(f"invalid outline arg {arg}, must be one of yes/no, y/n, on/off, true/false, 1/0")
                 ret['bad_input'] = True
         elif long_cmd == 'start':
-            '''
+            """
             when the start command spawns a new process for the window,
             app.top_window() may not work because it only works for the original process.
             we will have to connect to the window with title_re or title.
@@ -1225,7 +1216,7 @@ class UiaEnv:
             desktop (note: desktop vs app).
             to find out the new window, we need to save the list of top windows
             before and after the start command.
-            '''
+            """
 
             # save the list of top windows of the desktop before starting the app
             desktop_top_windows_before: list[pywinauto.WindowSpecification] = self.desktop.windows()
@@ -1235,7 +1226,7 @@ class UiaEnv:
 
             # save the list of top windows of the desktop after starting the app
             desktop_top_windows_after: list[pywinauto.WindowSpecification] = self.desktop.windows()
-            '''
+            """
             app.start("notepad.exe") 
             app.top_window()
             error:
@@ -1247,7 +1238,7 @@ class UiaEnv:
             connect to the window:
                 1. use Desktop.windows() to find the new top window of the desktop
                 2. use app.connect() to connect by title_re or title if given.
-            '''
+            """
 
             # reset top_window and current_window before calling 'start'
             self.top_window = None
@@ -1342,10 +1333,10 @@ class UiaEnv:
                 self.top_window.click_input()  # ensure the window is focused
                 sleep(1)
         elif long_cmd == 'texts':
-            '''
+            """
             texts
             texts=list_var
-            '''
+            """
             # get the texts of the current window
             if self.current_window is None:
                 print("current_window is None, cannot get texts") 
@@ -1362,7 +1353,7 @@ class UiaEnv:
                     print(f"ElementNotFoundError: current_window is not valid, either closed or you need to wait longer.")
                     ret['bad_input'] = True
         elif long_cmd == 'title' or long_cmd == 'title_re':
-            '''
+            """
             title="notepad - Notepad"
             title_re=.*notepad.*
             title
@@ -1371,7 +1362,7 @@ class UiaEnv:
             title_re=unset
 
             set title or title_re for 'start' command to use.
-            '''
+            """
             if not arg:
                 # get title or title_re
                 if long_cmd == 'title':
@@ -1399,10 +1390,10 @@ class UiaEnv:
                     self.title_re = v
                     print(f"set title_re to {self.title_re}")
         elif long_cmd == 'top':
-            '''
+            """
             top
             top=<index>
-            '''
+            """
             if not arg:
                 # set current_window to top_window
                 if self.top_window is None:
@@ -1469,9 +1460,9 @@ class UiaEnv:
                             ret['bad_input'] = True
                             ret['success'] = False
         elif long_cmd == 'type':
-            '''
+            """
             type=string
-            '''
+            """
             # replace \n with {ENTER}
             arg = arg.replace('\n', '{ENTER}')
             self.current_window.type_keys(arg, with_spaces=True, pause=0.05)
@@ -1487,7 +1478,7 @@ class UiaEnv:
         return ret
 
     def get_window_spec(self, w: WindowSpecification, format:str = "dict", **opts) -> Union[dict, str]:
-        '''
+        """
         return the window spec as a dict.
         example:
             {
@@ -1496,7 +1487,7 @@ class UiaEnv:
                 'class_name': 'Notepad',
                 'title_re': '.*Notepad.*'
             }
-        '''
+        """
 
         debug = opts.get('debug', 0)
         full_title = clean_text(w.window_text())
@@ -1507,11 +1498,11 @@ class UiaEnv:
             auto_id = w.element_info.automation_id
             ct = w.element_info.control_type
         except Exception as e:
-            '''
+            """
             when backend is win32, we may get exception here:
             Exception occurred: ('[WinError 87] The parameter is incorrect.process: %d', 4644)
             AccessDenied
-            '''
+            """
             if debug:
                 print(f"Error getting element_info for window {full_title}: {e}")
 
@@ -1560,28 +1551,28 @@ class UiaEnv:
                 'window': w,  # include the WindowSpecification object itself
             }
         elif format == 'str':
-            '''
+            """
             return the window spec as a string.
             example:
                 title_re=".*Notepad.*", 
                 title="Untitled - Notepad", control_type="Window", class_name="Notepad", auto_id="", pid=12345
-            '''
+            """
             indent = opts.get('indent', '')
             return f'title="{full_title}"\n{indent}    title_re="{title_re}" control_type={ct}\n{indent}    class_name={cn} auto_id={auto_id} pid={pid}\n{indent}    is_visible={is_visible} is_enabled={is_enabled}'
         else:
             raise ValueError(f"invalid format {format}, must be dict or str")
 
     def move(self, w: WindowSpecification, location, **opt):
-        '''
+        """
         move the current_window to the specified position.
         position can be:
             - 'center', 'c'
             - 'topleft', 'tl'
             - 'topright', 'tr'
             - 'bottomleft', 'bl'
-            - 'bottomright', 'br'
+            - 'bottomright', 'br' - move to bottom right corner of screen
             - 'x,y' where x and y are integers
-        '''
+        """
         dryrun = opt.get('dryrun', False)
 
         shortcuts = [
@@ -1634,11 +1625,11 @@ class UiaEnv:
 
 
     def get_ci_child_specs(self, w: WindowSpecification, **opts) -> list[str]:
-        '''
+        """
         get child specs from control_identifiers() output.
         return the list of child specs as strings.
         each child spec is like: child_window(title="Maximize", control_type="Button")
-        '''
+        """
 
         debug = opts.get('debug', False)
         use_original_spec = opts.get('use_original_spec', False)
@@ -1655,7 +1646,7 @@ class UiaEnv:
             child_spec = m.groups()[0]
             multiline = multiline[m.end():] # leftover string to be processed
 
-            '''
+            """
             example of child_spec:
                 child_window(title="\rcurrent time=2025-08-23 02:40:46\r9:40 PM 8/22/2025", control_type="Document")
             challenges:
@@ -1663,7 +1654,7 @@ class UiaEnv:
                     we should pick a substring of title that doesn't contain \r.
                 - there can be escaped quotes in the title.
                 - also we should reduce the length of title to at most 30 characters.
-            '''
+            """
 
             if use_original_spec:
                 children.append(child_spec)
@@ -1698,10 +1689,88 @@ class UiaEnv:
             children.append(child_spec)
         return children
 
+    def ocr(self, **opt):
+        """Perform OCR on the current window using shared OCR defaults."""
+        if not self.current_window:
+            raise ValueError("No current window to perform OCR on.")
+        return tpsup.ocrtools.ocr_window(
+            self.current_window,
+            language=opt.get('lang', tpsup.ocrtools.OCR_DEFAULTS['language']),
+            image_path=opt.get('image_path'),
+            scale=opt.get('scale', tpsup.ocrtools.OCR_DEFAULTS['scale']),
+            contrast=opt.get('contrast', tpsup.ocrtools.OCR_DEFAULTS['contrast']),
+            threshold=opt.get('threshold', tpsup.ocrtools.OCR_DEFAULTS['threshold']),
+            wait_pattern=opt.get('wait_pattern'),
+            wait_timeout=opt.get('wait_timeout', tpsup.ocrtools.OCR_DEFAULTS['wait_timeout']),
+            wait_interval=opt.get('wait_interval', tpsup.ocrtools.OCR_DEFAULTS['wait_interval']),
+            debug=opt.get('debug', 0),
+        )
+
+def window_matches_criteria(w, criteria: dict, debug=False) -> bool:
+    """Match criteria against the complete window title and other properties.
+
+    String comparisons and title regular expressions are case-insensitive.
+    Display sanitization and truncation must not change the search itself.
+    """
+    try:
+        title = w.window_text() or ""
+    except Exception:
+        title = ""
+
+    try:
+        class_name = w.class_name() or ""
+    except Exception:
+        class_name = ""
+
+    try:
+        process_id = w.process_id()
+    except Exception:
+        process_id = None
+
+    try:
+        auto_id = w.element_info.automation_id or ""
+    except Exception:
+        auto_id = ""
+
+    try:
+        control_type = w.element_info.control_type or ""
+    except Exception:
+        control_type = ""
+
+    values = {
+        "title": title,
+        "class_name": class_name,
+        "process_id": process_id,
+        "automation_id": auto_id,
+        "control_type": control_type,
+    }
+
+    for key, expected in criteria.items():
+        if key == "actions":
+            continue
+
+        if key == "title_re":
+            matched = re.search(str(expected), title, re.IGNORECASE) is not None
+        elif key == "process_id":
+            matched = process_id == int(expected)
+        elif key in values:
+            actual = values[key]
+            matched = actual is not None and str(actual).lower() == str(expected).lower()
+        else:
+            continue
+
+        if debug:
+            actual = title if key == 'title_re' else values.get(key, "")
+            print(f"window criteria {key}: actual={actual!r}, expected={expected!r}, matched={matched}")
+        if not matched:
+            return False
+
+    return True
+
 def clean_text(s: str, **opt) -> str:
-    '''
+    """
     convert all weird chars into '.' for better display.
-    '''
+    """
     newchar = opt.get('newchar', '.')
     max_len = opt.get('max_len', 300)
     if len(s) > max_len:
@@ -1722,6 +1791,12 @@ def pre_batch(all_cfg, known, **opt):
     # UiaEnv class doesn't need global vars because it is Object-Oriented
     # but batch.py uses global vars to shorten code which will be eval()/exec()
     global driverEnv
+
+
+
+
+
+
 
     log_FileFuncLine(f"running pre_batch()")
     if all_cfg["resources"]["uia"].get('driverEnv', None) is None:
@@ -1750,8 +1825,6 @@ def post_batch(all_cfg, known, **opt):
         driverEnv = all_cfg["resources"]["uia"]["driverEnv"]
     except Exception as e:
         print(f"driverEnv is not created, skip cleanup")
-        return
- 
 
     # log_FileFuncLine(f"kill chromedriver if it is still running")
     # tpsup.pstools.kill_procs(procs, **opt)
@@ -1789,3 +1862,94 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+def find_window(title=None, title_re=None, process=None, pid=None,
+                class_name=None, control_type=None, handle=None,
+                backend="uia", timeout=10, include_own_shell=False,
+                match_index=0, debug_matches=False, automation_id=None, **kwargs):
+    """Find a desktop window using the same criteria matching as the find command.
+
+    Exact string and regex title matching are case-insensitive. Shell filtering,
+    retries, match selection, and direct handle lookup remain specific to this API.
+    """
+    import time
+
+    exclude_alias = kwargs.pop("exclude_own_shell", None)
+    if exclude_alias is not None:
+        include_own_shell = not exclude_alias
+
+    app = Application(backend=backend)
+    deadline = time.monotonic() + timeout
+
+    if handle is not None:
+        app.connect(handle=int(handle))
+        window = app.window(handle=int(handle))
+        window.wait("visible", timeout=timeout)
+        return app, window
+
+    criteria = {key: value for key, value in {
+        'title': title,
+        'title_re': title_re,
+        'class_name': class_name,
+        'control_type': control_type,
+        'automation_id': automation_id,
+        'process_id': pid,
+    }.items() if value is not None}
+    # Keep both PID filters when callers supply both process and pid.
+    try:
+        process_id = int(process) if process is not None else None
+    except (TypeError, ValueError):
+        process_id = None
+        invalid_process = True
+    else:
+        invalid_process = False
+
+    while True:
+        matches = []
+        try:
+            desktop = pywinauto.Desktop(backend=backend)
+        except Exception:
+            desktop = pywinauto.Desktop(backend="win32")
+
+        for window in desktop.windows():
+            try:
+                if invalid_process or not window_matches_criteria(window, criteria, debug=debug_matches):
+                    continue
+                if process_id is not None and not window_matches_criteria(
+                        window, {'process_id': process_id}, debug=debug_matches):
+                    continue
+
+                if not include_own_shell:
+                    try:
+                        import psutil
+                        process_name = psutil.Process(window.process_id()).name().lower()
+                    except Exception:
+                        process_name = ""
+                    if debug_matches:
+                        print(f"window shell filter: process_name={process_name!r}")
+                    if process_name in {"cmd.exe", "powershell.exe", "pwsh.exe", "conhost.exe", "windowsterminal.exe"}:
+                        continue
+
+                matches.append(window)
+            except Exception:
+                continue
+
+        if matches:
+            if match_index < 0:
+                match_index = len(matches) + match_index
+            if match_index < 0 or match_index >= len(matches):
+                raise RuntimeError(f"Match index out of range; found {len(matches)} matching window(s)")
+
+            window = matches[match_index]
+            try:
+                handle = getattr(window, "handle", None)
+                handle = handle() if callable(handle) else handle
+                app.connect(handle=handle)
+                window = app.window(handle=handle)
+            except Exception:
+                pass
+            return app, window
+
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Window not found")
+        time.sleep(0.1)

@@ -38,21 +38,31 @@ our_cfg = {
 
     'usage_example': f'''
     examples:
-        1: test notepad
+        test notepad
             {{{{prog}}}} start="notepad c:/users/tian/tianjunk" connect="title_re=.*tianjunk.*"
             {{{{prog}}}} connect="title_re=.*tianjunk.*" -explore
 
-        2: test putty
+        test putty
             {{{{prog}}}} start="putty -load wsl" "type=siteenv{{ENTER}}"
             {{{{prog}}}} start="putty -load wsl" "type=siteenv{{ENTER}}" -explore
 
-        3. test app that spawns another process so that app.start() loses track of the window.
+        test app that spawns another process so that app.start() loses track of the window.
            in this case, the script should search for the new window.
            {{{{prog}}}} start="notepad" type=hello{{ENTER}} # this takes two minutes
            {{{{prog}}}} start="C:/cygwin64/bin/mintty.exe -i /Cygwin-Terminal.ico -title 123 -" type=siteenv{{ENTER}}
 
-        4. explore
+        explore
             {{{{prog}}}} any -explore
+
+        list all desktop windows
+            {{{{prog}}}} desk
+
+        list all desktop windows with title regex-matching 'notes'. either of the following commands can be used:
+            {{{{prog}}}} "desk=title_re=notes"
+            {{{{prog}}}} "find=scope=desktop title_re=notes"
+
+        test OCR. run cygwin, vi junk.txt, type some text, including 'hello world'
+            {{{{prog}}}} 'desk=title_re="vim junk.txt"' top=0 ocr=print
             
     notes for windows cmd.exe, 
         double quotes cannot be escaped, 

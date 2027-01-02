@@ -4,7 +4,15 @@
 hooks\
 node_modules\
 platforms\
+
+# vi
+.swp\
+.swo\
+.swn\
+
+# python
 __pycache__\
+venv\
 
 # angular
 .angular\
@@ -19,6 +27,7 @@ App_Resources\
 .FCStd3\
 .FCStd4\
 .FCStd5\
+.FCBak\
 
 # java
 target\
@@ -54,9 +63,3 @@ packages\
 
 # torch data
 data\
-
-
-
-
-
-
